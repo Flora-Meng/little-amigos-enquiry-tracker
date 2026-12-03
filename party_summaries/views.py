@@ -40,6 +40,8 @@ from .forms import (
     PartyIntakeLinkForm,
     PartySummaryForm,
     menu_formsets,
+    package_burger_choices_for_location,
+    package_pizza_choices_for_location,
     room_choices_for_location,
 )
 from .models import (
@@ -356,7 +358,7 @@ def party_intake_links(request):
                 intake.location = request.user.location
             intake.created_by = request.user
             intake.save()
-            messages.success(request, f"Private customer form created for {intake.owner_name}.")
+            messages.success(request, f"Private e-invitation form created for {intake.owner_name}.")
             return redirect("party_intake_links")
     else:
         form = PartyIntakeLinkForm(user=request.user)
@@ -411,7 +413,7 @@ def party_intake_from_enquiry(request, enquiry_id):
         ))
     messages.success(
         request,
-        f"Customer form link {'created' if created else 'is ready'} for {enquiry.name}.",
+        f"E-invitation form link {'created' if created else 'is ready'} for {enquiry.name}.",
     )
     return redirect("enquiry_detail", enquiry_id=enquiry.id)
 
@@ -458,7 +460,7 @@ def _party_intake_initial(intake):
         "room_type": summary.get_room_type_display() if summary.room_type else "",
         "theme": summary.theme,
         "kids_name": summary.kids_name,
-        "gender": summary.get_gender_display() if summary.gender else "",
+        "gender": summary.gender,
         "age": summary.age,
         "rsvp_information": summary.rsvp_information,
     }
@@ -740,10 +742,12 @@ def _customer_menu_initial(summary):
     else:
         initial["adult_main"] = next((value for value in _choice_values(ADULT_MAIN_CHOICES) if value in adult_items), "")
 
+    package_burger_choices = package_burger_choices_for_location(summary.location.code)
+    package_pizza_choices = package_pizza_choices_for_location(summary.location.code)
     for field, choices in (
         ("triple_fryer", TRIPLE_FRYER_CHOICES),
         ("triple_salad", TRIPLE_SALAD_CHOICES),
-        ("triple_burger", TRIPLE_BURGER_CHOICES),
+        ("triple_burger", package_burger_choices),
         ("triple_taco", TRIPLE_TACO_CHOICES),
         ("triple_pasta", TRIPLE_PASTA_CHOICES),
         ("triple_toast", TRIPLE_TOAST_CHOICES),
@@ -759,8 +763,10 @@ def _customer_menu_initial(summary):
         "Pizza (Pepperoni, 10-inch)": "Pizza (Pepperoni)",
         "Pizza (Vegetarian, 10-inch)": "Pizza (Vegetarian)",
         "Pizza (Cheese, 10-inch)": "Pizza (Cheese)",
+        "Pizza (BBQ Chicken, 10-inch)": "Pizza (BBQ Chicken)",
+        "Pizza (Meat lovers, 10-inch)": "Pizza (Meat lovers)",
     }
-    for index, (pizza, _label) in enumerate(TRIPLE_PIZZA_CHOICES):
+    for index, (pizza, _label) in enumerate(package_pizza_choices):
         row = adult_by_name.get(pizza) or adult_by_name.get(pizza_names[pizza])
         if row:
             initial[f"triple_pizza_{index}_qty"] = int(row.quantity) if row.quantity.isdigit() else 0
@@ -891,7 +897,8 @@ def _save_customer_menu(summary, cleaned):
             ("1 platter (50pcs)", cleaned["triple_fryer"], cleaned.get("triple_fryer_note", "")),
             ("1 platter", "Seasonal fruit platter", cleaned.get("triple_fruit_note", "")),
         ]
-        for index, (pizza, _label) in enumerate(TRIPLE_PIZZA_CHOICES):
+        package_pizza_choices = package_pizza_choices_for_location(summary.location.code)
+        for index, (pizza, _label) in enumerate(package_pizza_choices):
             quantity = cleaned.get(f"triple_pizza_{index}_qty") or 0
             if quantity:
                 adult_items.append((str(quantity), pizza, cleaned.get("triple_pizza_note", "")))

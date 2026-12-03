@@ -58,6 +58,12 @@ TRIPLE_PIZZA_CHOICES = (
     ("Pizza (Vegetarian, 10-inch)", "Vegetarian"),
     ("Pizza (Cheese, 10-inch)", "Cheese"),
 )
+FOUNTAIN_GATE_PIZZA_CHOICES = (
+    ("Pizza (Margherita, 10-inch)", "Margherita"),
+    ("Pizza (BBQ Chicken, 10-inch)", "BBQ Chicken"),
+    ("Pizza (Pepperoni, 10-inch)", "Pepperoni"),
+    ("Pizza (Meat lovers, 10-inch)", "Meat lovers"),
+)
 TRIPLE_SALAD_CHOICES = (
     ("Greek salad bowl", "Greek salad bowl"),
     ("Caesar salad bowl", "Caesar salad bowl"),
@@ -66,6 +72,11 @@ TRIPLE_BURGER_CHOICES = (
     ("Mini burger platter 10pcs (Pork)", "Mini burger platter 10pcs (Pork)"),
     ("Mini burger platter 10pcs (Prawn)", "Mini burger platter 10pcs (Prawn)"),
     ("Mini burger platter 10pcs (Vegetarian)", "Mini burger platter 10pcs (Vegetarian)"),
+)
+FOUNTAIN_GATE_BURGER_CHOICES = (
+    *TRIPLE_BURGER_CHOICES,
+    ("Mini burger platter 10pcs (Chicken)", "Mini burger platter 10pcs (Chicken)"),
+    ("Mini burger platter 10pcs (Beef)", "Mini burger platter 10pcs (Beef)"),
 )
 TRIPLE_TACO_CHOICES = (
     ("Taco platter 12pcs (Karaage chicken)", "Taco platter 12pcs (Karaage chicken)"),
@@ -140,6 +151,18 @@ def room_choices_for_location(location_code):
         (PartySummary.RoomType.PRIVATE, PartySummary.RoomType.PRIVATE.label),
         (PartySummary.RoomType.SMALL_GATHERING, PartySummary.RoomType.SMALL_GATHERING.label),
     )
+
+
+def package_pizza_choices_for_location(location_code):
+    if location_code == Location.Code.FOUNTAIN_GATE:
+        return FOUNTAIN_GATE_PIZZA_CHOICES
+    return TRIPLE_PIZZA_CHOICES
+
+
+def package_burger_choices_for_location(location_code):
+    if location_code == Location.Code.FOUNTAIN_GATE:
+        return FOUNTAIN_GATE_BURGER_CHOICES
+    return TRIPLE_BURGER_CHOICES
 
 
 class PartySummaryForm(forms.ModelForm):
@@ -336,9 +359,9 @@ class CustomerPartyIntakeForm(forms.Form):
     )
     theme = forms.CharField(label="Party theme", max_length=200)
     kids_name = forms.CharField(label="Kid's name", max_length=250)
-    gender = forms.CharField(
-        label="Child's gender", max_length=80,
-        widget=forms.TextInput(attrs={"placeholder": "Please type here"}),
+    gender = forms.ChoiceField(
+        label="Child's gender",
+        choices=(("", "Select gender"), *PartySummary.Gender.choices),
     )
     age = forms.CharField(label="Turning age", max_length=40)
     rsvp_information = forms.CharField(
@@ -366,19 +389,6 @@ class CustomerPartyIntakeForm(forms.Form):
             "private room": PartySummary.RoomType.PRIVATE,
         })
         return aliases.get(value.casefold(), value)
-
-    def clean_gender(self):
-        value = self.cleaned_data["gender"].strip()
-        aliases = {
-            str(choice_value).casefold(): str(choice_value)
-            for choice_value, _label in PartySummary.Gender.choices
-        }
-        aliases.update({
-            str(label).casefold(): str(choice_value)
-            for choice_value, label in PartySummary.Gender.choices
-        })
-        return aliases.get(value.casefold(), value)
-
 
 class CustomerMenuForm(forms.Form):
     party_date = forms.DateField(label="Party date", widget=forms.DateInput(attrs={"type": "date"}))
@@ -439,6 +449,9 @@ class CustomerMenuForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.is_canberra = venue_code == Location.Code.CANBERRA
         self.is_fountain_gate = venue_code == Location.Code.FOUNTAIN_GATE
+        self.package_pizza_choices = package_pizza_choices_for_location(venue_code)
+        self.package_burger_choices = package_burger_choices_for_location(venue_code)
+        self.fields["triple_burger"].choices = self.package_burger_choices
         if self.is_canberra:
             self.fields["room_type"].choices = (
                 (PartySummary.RoomType.SINGLE, "Single room"),
@@ -464,7 +477,7 @@ class CustomerMenuForm(forms.Form):
         note_fields = [name for name in self.fields if name.endswith("_note")]
         for name in note_fields:
             self.fields[name].widget.attrs.update({"placeholder": "Optional notes", "class": "menu-note-input"})
-        for index, (_value, label) in enumerate(TRIPLE_PIZZA_CHOICES):
+        for index, (_value, label) in enumerate(self.package_pizza_choices):
             self.fields[f"triple_pizza_{index}_qty"] = forms.IntegerField(
                 label=f"{label} pizzas", min_value=0, max_value=4, required=False,
                 widget=forms.NumberInput(attrs={"inputmode": "numeric", "min": 0, "max": 4}),
@@ -544,7 +557,7 @@ class CustomerMenuForm(forms.Form):
     def triple_pizza_rows(self):
         return [
             {"label": label, "quantity": self[f"triple_pizza_{index}_qty"]}
-            for index, (_value, label) in enumerate(TRIPLE_PIZZA_CHOICES)
+            for index, (_value, label) in enumerate(self.package_pizza_choices)
         ]
 
     def clean(self):
@@ -586,7 +599,7 @@ class CustomerMenuForm(forms.Form):
             if room_type == PartySummary.RoomType.DOUBLE and cleaned.get("adult_main") == "__four_pizzas__":
                 pizza_total = sum(
                     cleaned.get(f"triple_pizza_{index}_qty") or 0
-                    for index in range(len(TRIPLE_PIZZA_CHOICES))
+                    for index in range(len(self.package_pizza_choices))
                 )
                 if pizza_total != 4:
                     self.add_error(
@@ -597,7 +610,7 @@ class CustomerMenuForm(forms.Form):
             self._validate_required_choices(cleaned, package_required_choices[room_type])
             pizza_total = sum(
                 cleaned.get(f"triple_pizza_{index}_qty") or 0
-                for index in range(len(TRIPLE_PIZZA_CHOICES))
+                for index in range(len(self.package_pizza_choices))
             )
             pizza_target = 2 if room_type == PartySummary.RoomType.SINGLE else 4
             if pizza_total != pizza_target:

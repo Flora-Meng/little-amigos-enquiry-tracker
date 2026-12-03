@@ -80,11 +80,18 @@ class FountainGateConfigurationTests(TestCase):
                 "triple_fryer": "Mixed Fryer platter",
                 "triple_pizza_0_qty": 4,
                 "triple_salad": "Greek salad bowl",
-                "triple_burger": "Mini burger platter 10pcs (Pork)",
+                "triple_burger": "Mini burger platter 10pcs (Chicken)",
                 "triple_taco": "Taco platter 12pcs (Karaage chicken)",
                 "triple_pasta": "Chicken pesto pasta bowl",
             },
             venue_code=Location.Code.FOUNTAIN_GATE,
         )
         self.assertTrue(form.is_valid(), form.errors.as_json())
+        self.assertEqual(
+            [label for _value, label in form.package_pizza_choices],
+            ["Margherita", "BBQ Chicken", "Pepperoni", "Meat lovers"],
+        )
+        burger_values = {value for value, _label in form.fields["triple_burger"].choices}
+        self.assertIn("Mini burger platter 10pcs (Chicken)", burger_values)
+        self.assertIn("Mini burger platter 10pcs (Beef)", burger_values)
 

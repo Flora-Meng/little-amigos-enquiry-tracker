@@ -88,13 +88,13 @@
       </section>
 
       <section class="panel enquiry-customer-link">
-        <div class="panel-heading"><div><h2>Customer form link</h2><span>Create the Party Summary directly from this enquiry.</span></div></div>
+        <div class="panel-heading"><div><h2>E-invitation form link</h2><span>Create the Party Summary directly from this enquiry.</span></div></div>
         <div class="enquiry-customer-link-body">
           {% if party_intake %}
             <p class="muted">This private form uses {{ enquiry.name }}’s location and contact information. Send it to the customer to complete the party date, time, theme and birthday child details.</p>
             {% if party_intake.submitted_at %}<span class="customer-submitted-status enquiry-customer-link-status">Submitted {{ party_intake.submitted_at|date:"j M Y, g:i a" }}</span>{% else %}<span class="customer-awaiting-status enquiry-customer-link-status">Waiting for customer</span>{% endif %}
             <div class="enquiry-customer-link-copy">
-              <input id="enquiry-customer-form-url" type="text" value="{{ customer_form_url }}" readonly aria-label="Private customer form link for {{ enquiry.name }}">
+              <input id="enquiry-customer-form-url" type="text" value="{{ customer_form_url }}" readonly aria-label="Private e-invitation form link for {{ enquiry.name }}">
               <button class="button button-primary" id="copy-enquiry-customer-link" type="button">Copy link</button>
               <a class="button button-quiet" href="{{ customer_form_url }}" target="_blank" rel="noopener noreferrer">Preview</a>
             </div>

@@ -973,7 +973,7 @@ class PartySummaryTests(TestCase):
             "room_type": "Triple room",
             "theme": "Princess",
             "kids_name": "Indiana",
-            "gender": "Girl",
+            "gender": PartySummary.Gender.GIRL,
             "age": "4",
             "rsvp_information": "RSVP to Beleni by 20 October",
         })
@@ -995,7 +995,7 @@ class PartySummaryTests(TestCase):
             "party_time": "2:00pm–4:00pm",
             "theme": "Frozen",
             "kids_name": "Indiana",
-            "gender": "Non-binary",
+            "gender": PartySummary.Gender.OTHER,
             "age": "5",
             "rsvp_information": "RSVP to Beleni by 21 October",
         })
@@ -1006,7 +1006,7 @@ class PartySummaryTests(TestCase):
         summary.refresh_from_db()
         self.assertEqual(summary.party_date.isoformat(), "2026-11-08")
         self.assertEqual(summary.theme, "Frozen")
-        self.assertEqual(summary.gender, "Non-binary")
+        self.assertEqual(summary.gender, PartySummary.Gender.OTHER)
         self.assertEqual(summary.age, "5")
 
     def test_customer_intake_post_does_not_lock_across_nullable_summary_join(self):
@@ -1025,7 +1025,7 @@ class PartySummaryTests(TestCase):
                 "party_time": "1:00pm–3:00pm",
                 "theme": "Bluey",
                 "kids_name": "Alex",
-                "gender": "Boy",
+                "gender": PartySummary.Gender.BOY,
                 "age": "5",
                 "rsvp_information": "RSVP by 20 November",
             })
@@ -1057,7 +1057,7 @@ class PartySummaryTests(TestCase):
             "party_time": "1:00pm–3:00pm",
             "theme": "Bluey",
             "kids_name": "Alex",
-            "gender": "Boy",
+            "gender": PartySummary.Gender.BOY,
             "age": "5",
             "rsvp_information": "RSVP by 20 November",
         }

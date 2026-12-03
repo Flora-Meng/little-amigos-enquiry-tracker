@@ -15,7 +15,7 @@
       <h1>Party summaries</h1>
       <p class="muted">{{ result_count }} saved summar{{ result_count|pluralize:"y,ies" }}</p>
     </div>
-    <div class="detail-actions"><a class="button button-quiet" href="{% url 'party_intake_links' %}">Customer form links</a><a class="button button-primary" href="{% url 'party_summary_create' %}">New party summary</a></div>
+    <div class="detail-actions"><a class="button button-quiet" href="{% url 'party_intake_links' %}">E-invitation form links</a><a class="button button-primary" href="{% url 'party_summary_create' %}">New party summary</a></div>
   </div>
 
   {% include "party_summaries/_e_invitation_tasks.html" %}
