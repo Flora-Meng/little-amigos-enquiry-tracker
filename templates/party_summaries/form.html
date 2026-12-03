@@ -18,7 +18,7 @@
 <main class="page-shell party-form-page">
   <a class="back-link" href="{% url 'party_summary_list' %}">← Party summaries</a>
   <div class="page-heading form-heading">
-    <div><p class="eyebrow">Party summary</p><h1>{% if summary %}{{ summary.owner_name }} · {{ summary.party_date|date:"j M Y" }}{% else %}Create a party summary{% endif %}</h1><p class="muted">Based on the Melbourne party summary worksheet.</p></div>
+    <div><p class="eyebrow">Party summary</p><h1>{% if summary %}{{ summary.owner_name }} · {{ summary.party_date|date:"j M Y" }}{% else %}Create a party summary{% endif %}</h1></div>
     {% if summary %}<div class="detail-actions">{% if can_toggle_confirmation %}<form method="post" action="{% url 'party_summary_toggle_confirmed' summary.id %}">{% csrf_token %}<button class="confirmation-toggle{% if summary.confirmed %} is-confirmed{% endif %}" type="submit">{% if summary.confirmed %}✓ Confirmed{% else %}Mark confirmed{% endif %}</button></form>{% else %}<span class="confirmation-readonly{% if summary.confirmed %} is-confirmed{% endif %}">{% if summary.confirmed %}✓ Confirmed{% else %}Not confirmed{% endif %}</span>{% endif %}<a class="button button-primary" href="{% url 'party_summary_confirmation_email' summary.id %}">Confirmation email</a><a class="button button-quiet" href="{% url 'party_summary_pdf' summary.id %}">Download PDF</a><a class="button button-download" href="{% url 'party_summary_invoice_pdf' summary.id %}">Invoice summary PDF</a><a class="button button-danger" href="{% url 'party_summary_delete' summary.id %}">Delete summary</a></div>{% endif %}
   </div>
 
