@@ -9,21 +9,24 @@ from .models import Location
 
 
 class InitialAccountsTests(TestCase):
-    def test_three_initial_accounts_have_expected_roles_and_locations(self):
+    def test_initial_accounts_have_expected_roles_and_locations(self):
         User = get_user_model()
         flora = User.objects.get(email="flora@littleamigos.au")
         kiva = User.objects.get(email="southland@littleamigos.com")
         canberra = User.objects.get(email="canberra@littleamigos.com")
+        fountain_gate = User.objects.get(email="fountaingate@littleamigos.com")
 
-        self.assertEqual(User.objects.count(), 3)
-        self.assertEqual(Location.objects.count(), 2)
+        self.assertEqual(User.objects.count(), 4)
+        self.assertEqual(Location.objects.count(), 3)
         self.assertEqual(flora.role, User.Role.ADMIN)
         self.assertIsNone(flora.location)
         self.assertTrue(flora.is_superuser)
         self.assertEqual(kiva.location.code, Location.Code.SOUTHLAND)
         self.assertEqual(canberra.location.code, Location.Code.CANBERRA)
+        self.assertEqual(fountain_gate.location.code, Location.Code.FOUNTAIN_GATE)
         self.assertEqual(kiva.display_name, "Kiva")
         self.assertEqual(canberra.display_name, "Little Amigos Canberra")
+        self.assertEqual(fountain_gate.display_name, "Little Amigos Fountain Gate")
 
     def test_seeded_accounts_do_not_have_a_source_controlled_password(self):
         User = get_user_model()

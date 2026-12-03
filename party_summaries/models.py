@@ -116,6 +116,14 @@ class PartySummary(models.Model):
         Package.PRIVATE_WEEKDAY: Decimal("2699.00"),
         Package.PRIVATE_WEEKEND: Decimal("2999.00"),
     }
+    FOUNTAIN_GATE_PACKAGE_PRICES = {
+        Package.SINGLE_WEEKDAY: Decimal("699.00"),
+        Package.SINGLE_WEEKEND: Decimal("899.00"),
+        Package.DOUBLE_WEEKDAY: Decimal("999.00"),
+        Package.DOUBLE_WEEKEND: Decimal("1299.00"),
+        Package.PRIVATE_WEEKDAY: Decimal("2199.00"),
+        Package.PRIVATE_WEEKEND: Decimal("2399.00"),
+    }
     CANBERRA_PACKAGE_PRICES = {
         Package.CLASSIC_WEEKDAY: Decimal("599.00"),
         Package.SINGLE_WEEKDAY: Decimal("799.00"),
@@ -136,6 +144,8 @@ class PartySummary(models.Model):
     def package_prices_for_location(cls, location_code):
         if location_code == Location.Code.CANBERRA:
             return cls.CANBERRA_PACKAGE_PRICES
+        if location_code == Location.Code.FOUNTAIN_GATE:
+            return cls.FOUNTAIN_GATE_PACKAGE_PRICES
         return cls.SOUTHLAND_PACKAGE_PRICES
 
     @classmethod

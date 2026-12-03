@@ -4,21 +4,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore Little Amigos Southland party themes, packages, food and add-on services.">
-  <title>Southland party guide · Little Amigos</title>
+  <meta name="description" content="Explore {{ venue.full_name }} party themes, packages, food and add-on services.">
+  <title>{{ venue.name }} party guide · Little Amigos</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261101-1">
   <link rel="stylesheet" href="{% static 'css/southland_party_guide.css' %}?v=20261120-3">
 </head>
-<body class="southland-guide-body">
+<body class="southland-guide-body" data-has-triple="{{ venue.has_triple|yesno:'true,false' }}" data-recommendation-summary="{{ recommendation_summary }}" data-contact-phone="{{ venue.phone_href }}">
   <header class="guide-topbar">
-    <a class="guide-brand" href="#top"><img src="{% static 'img/little-amigos-characters-stacked.png' %}" alt="" width="52" height="52"><span><small>Little Amigos</small><strong>Southland Party Guide</strong></span></a>
+    <a class="guide-brand" href="#top"><img src="{% static 'img/little-amigos-characters-stacked.png' %}" alt="" width="52" height="52"><span><small>Little Amigos</small><strong>{{ venue.name }} Party Guide</strong></span></a>
     <nav aria-label="Page sections"><a href="#recommendation">Find my room</a><a href="#packages">Packages</a><a href="#themes">Themes</a><a href="#menu">Food</a><a href="#addons">Add-ons</a></nav>
   </header>
 
   <main id="top">
     <section class="guide-hero">
       <div class="guide-hero-copy">
-        <p class="guide-eyebrow">Little Amigos Southland</p>
+        <p class="guide-eyebrow">{{ venue.full_name }}</p>
         <h1>One place to plan their best day.</h1>
         <p>Explore every current theme, find the right room for your guest list, preview the food and build an add-on wish list.</p>
         <div class="guide-hero-actions"><a class="guide-button guide-button-primary" href="#recommendation">Find my room</a><a class="guide-button guide-button-secondary" href="#themes">Browse all themes</a></div>
@@ -31,12 +31,12 @@
       <div>
         <p class="guide-eyebrow">Prepared for {{ invite.customer_name }}</p>
         <h2>Hi {{ invite.customer_name }}, let’s find the right party for you.</h2>
-        <p>Here you can explore our Southland rooms, themes, food and optional services in one place.</p>
+        <p>Here you can explore our {{ venue.name }} rooms, themes, food and optional services in one place.</p>
       </div>
       <dl>
         <div><dt>Approximate date</dt><dd>{% if invite.party_date %}{{ invite.party_date|date:"j F Y" }}{% else %}To be confirmed{% endif %}</dd></div>
         <div><dt>Estimated guests</dt><dd>{% if invite.estimated_guest_count %}{{ invite.estimated_guest_count }}{% else %}To be confirmed{% endif %}</dd></div>
-        <div><dt>Location</dt><dd>Little Amigos Southland</dd></div>
+        <div><dt>Location</dt><dd>{{ venue.full_name }}</dd></div>
       </dl>
       {% if invite.estimated_guest_count %}<p class="personal-guide-tip"><strong>Our starting suggestion:</strong> If the {{ invite.estimated_guest_count }} guests are children, we recommend starting with the {{ invite.recommended_room }}. If this number includes adults, tell us the approximate number of children and we’ll recommend the best room.</p>{% endif %}
     </section>
@@ -46,14 +46,14 @@
       <div class="guide-section-heading"><div><p class="guide-eyebrow">Not sure where to start?</p><h2>We’ll recommend the right room.</h2><p>Enter the approximate number of children. You do not need to know the room or party time yet.</p></div></div>
       <div class="recommender-layout">
         <label class="kids-count-field"><span>How many children?</span><input type="number" min="1" max="120" inputmode="numeric" placeholder="e.g. 12" data-kids-count></label>
-        <div class="recommendation-result" data-recommendation-result aria-live="polite"><span class="recommendation-icon">✦</span><div><small>Our guide</small><strong>1–8 Single · 9–15 Double · 16–25 Triple · 26+ Private</strong><p>Enter a number and we’ll highlight your recommended package below.</p></div></div>
+        <div class="recommendation-result" data-recommendation-result aria-live="polite"><span class="recommendation-icon">✦</span><div><small>Our guide</small><strong>{{ recommendation_summary }}</strong><p>Enter a number and we’ll highlight your recommended package below.</p></div></div>
       </div>
-      <p class="recommendation-note">This recommendation does not reserve a room. Our Southland team will confirm availability, party time and final pricing with you.</p>
+      <p class="recommendation-note">This recommendation does not reserve a room. Our {{ venue.name }} team will confirm availability, party time and final pricing with you.</p>
     </section>
 
     <section class="guide-section package-section" id="packages" data-package-guide>
-      <div class="guide-section-heading"><div><p class="guide-eyebrow">Rooms &amp; party packages</p><h2>Compare rooms and packages</h2><p>Choose a package to see the complete perks, dining, guest capacity and current pricing.</p></div><div class="package-heading-actions"><span class="guide-location-pill">Southland only</span><a class="guide-button guide-button-secondary package-download-button" href="{% static 'package_showcase/southland/packages/southland-party-packages.pdf' %}" download>Download full package PDF</a></div></div>
-      <div class="package-selector" role="tablist" aria-label="Southland party packages">{% for package in packages %}<button type="button" role="tab" class="guide-package-tab{% if forloop.first %} is-active{% endif %}" data-package-tab="{{ package.key }}" data-package-room="{{ package.room }}" data-package-label="{{ package.label }}" data-package-weekday="{{ package.weekday_label }}" data-package-weekend="{{ package.weekend_label }}" data-package-deposit="{{ package.deposit_label }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"><span>{{ package.room }}</span><strong>{{ package.label }}</strong><small>From {{ package.weekday_label }}</small></button>{% endfor %}</div>
+      <div class="guide-section-heading"><div><p class="guide-eyebrow">Rooms &amp; party packages</p><h2>Compare rooms and packages</h2><p>Choose a package to see the complete perks, dining, guest capacity and current pricing.</p></div><div class="package-heading-actions"><span class="guide-location-pill">{{ venue.name }} only</span>{% if show_package_download %}<a class="guide-button guide-button-secondary package-download-button" href="{% static 'package_showcase/southland/packages/southland-party-packages.pdf' %}" download>Download full package PDF</a>{% endif %}</div></div>
+      <div class="package-selector" role="tablist" aria-label="{{ venue.name }} party packages">{% for package in packages %}<button type="button" role="tab" class="guide-package-tab{% if forloop.first %} is-active{% endif %}" data-package-tab="{{ package.key }}" data-package-room="{{ package.room }}" data-package-label="{{ package.label }}" data-package-weekday="{{ package.weekday_label }}" data-package-weekend="{{ package.weekend_label }}" data-package-deposit="{{ package.deposit_label }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"><span>{{ package.room }}</span><strong>{{ package.label }}</strong><small>From {{ package.weekday_label }}</small></button>{% endfor %}</div>
       {% for package in packages %}
       <article class="package-content-card" data-package-panel="{{ package.key }}"{% if not forloop.first %} hidden{% endif %}>
         <header class="package-content-header">
@@ -76,7 +76,7 @@
 
     <section class="guide-section" id="themes" data-theme-catalog>
       <div class="guide-section-heading">
-        <div><p class="guide-eyebrow">All Southland themes</p><h2>Search every theme</h2><p>Select a theme to see all available example layouts in its gallery.</p></div>
+        <div><p class="guide-eyebrow">All {{ venue.name }} themes</p><h2>Search every theme</h2><p>Select a theme to see all available example layouts in its gallery.</p></div>
         <label class="theme-search"><span class="sr-only">Search themes</span><input type="search" placeholder="Try ‘Frozen’ or ‘PAW’…" data-theme-search autocomplete="off"></label>
       </div>
       <div class="theme-filters" role="group" aria-label="Filter themes"><button type="button" class="is-active" data-theme-filter="all" aria-pressed="true">All themes <span>{{ themes|length }}</span></button><button type="button" data-theme-filter="magic" aria-pressed="false">Magic &amp; wonder</button><button type="button" data-theme-filter="adventure" aria-pressed="false">Adventure</button><button type="button" data-theme-filter="favourites" aria-pressed="false">Favourites</button><button type="button" data-theme-filter="custom" aria-pressed="false">Custom</button></div>
@@ -165,16 +165,16 @@
             <p class="coordinator-response-time"><span aria-hidden="true">✓</span> Flora will contact you within 24 hours.</p>
             <div class="coordinator-question-actions">
               <button class="guide-button guide-button-primary coordinator-submit" type="submit">Submit question to Flora</button>
-              <a class="guide-button guide-button-secondary" href="tel:0439046887">Call Flora</a>
+              <a class="guide-button guide-button-secondary" href="tel:{{ venue.phone_href }}">Call Flora</a>
             </div>
-            <span>0439 046 887</span>
+            <span>{{ venue.phone }}</span>
           </div>
           </form>
         </div>
       </div>
     </section>
   </main>
-  <footer class="guide-footer"><span>Little Amigos Southland</span><span>Party information may change; please confirm before booking.</span></footer>
+  <footer class="guide-footer"><span>{{ venue.full_name }}</span><span>Party information may change; please confirm before booking.</span></footer>
   <script src="{% static 'js/southland_party_guide.js' %}?v=20261120-1" defer></script>
 </body>
 </html>

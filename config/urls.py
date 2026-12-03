@@ -49,6 +49,18 @@ urlpatterns = [
     path("party-guide/southland/", southland_party_guide, name="southland_party_guide"),
     path("party-guide/southland/themes/", southland_theme_list, name="southland_theme_list"),
     path("party-guide/southland/<uuid:token>/", southland_party_guide, name="southland_party_guide_invite"),
+    path(
+        "party-guide/fountaingate/",
+        southland_party_guide,
+        {"venue_code": "fountaingate"},
+        name="fountaingate_party_guide",
+    ),
+    path(
+        "party-guide/fountaingate/<uuid:token>/",
+        southland_party_guide,
+        {"venue_code": "fountaingate"},
+        name="fountaingate_party_guide_invite",
+    ),
     path("party-guide/southland/theme-photo/<int:photo_id>/", southland_theme_photo, name="southland_theme_photo"),
     path("party-guide/southland/addon-image/<int:addon_id>/", southland_addon_image, name="southland_addon_image"),
     path("southland-showcase/manage/", southland_showcase_manage, name="southland_showcase_manage"),

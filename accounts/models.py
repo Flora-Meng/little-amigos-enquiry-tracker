@@ -8,6 +8,7 @@ from django.db import models
 class Location(models.Model):
     class Code(models.TextChoices):
         SOUTHLAND = "southland", "Little Amigos Southland"
+        FOUNTAIN_GATE = "fountaingate", "Little Amigos Fountain Gate"
         CANBERRA = "canberra", "Little Amigos Canberra"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -189,6 +190,13 @@ class SouthlandShowcaseAddon(models.Model):
 
 
 class SouthlandShowcaseInvite(models.Model):
+    location = models.ForeignKey(
+        Location,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="party_guide_invites",
+    )
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     customer_name = models.CharField(max_length=120)
     email = models.EmailField(blank=True)
@@ -214,4 +222,5 @@ class SouthlandShowcaseInvite(models.Model):
         ordering = ("-created_at",)
 
     def __str__(self):
-        return f"{self.customer_name} · {self.party_date or 'date TBC'}"
+        location_name = self.location.name if self.location_id else "Little Amigos Southland"
+        return f"{self.customer_name} · {location_name} · {self.party_date or 'date TBC'}"

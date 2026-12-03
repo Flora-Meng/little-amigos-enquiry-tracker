@@ -264,7 +264,11 @@ def party_summary_list(request):
             location_group = {"location": summary.location, "summaries": []}
             locations.append(location_group)
         location_group["summaries"].append(summary)
-    location_order = {Location.Code.SOUTHLAND: 0, Location.Code.CANBERRA: 1}
+    location_order = {
+        Location.Code.SOUTHLAND: 0,
+        Location.Code.FOUNTAIN_GATE: 1,
+        Location.Code.CANBERRA: 2,
+    }
     current_week_start = timezone.localdate() - timedelta(days=timezone.localdate().weekday())
     for week in weeks:
         week["locations"].sort(key=lambda group: location_order.get(group["location"].code, 99))
@@ -534,7 +538,11 @@ def customer_party_intake_thanks(request, token):
 
 def _form_context(form, formsets, summary=None, request=None, create_token=None):
     package_catalog = {}
-    for location_code in (Location.Code.SOUTHLAND, Location.Code.CANBERRA):
+    for location_code in (
+        Location.Code.SOUTHLAND,
+        Location.Code.FOUNTAIN_GATE,
+        Location.Code.CANBERRA,
+    ):
         prices = PartySummary.package_prices_for_location(location_code)
         package_catalog[str(location_code)] = [
             {"value": str(value), "label": label, "price": str(prices[value])}
@@ -555,6 +563,12 @@ def _form_context(form, formsets, summary=None, request=None, create_token=None)
             {"value": str(PartySummary.RoomType.DOUBLE), "label": "Double room"},
             {"value": str(PartySummary.RoomType.PRIVATE_2HOUR), "label": "Private 2 hour"},
             {"value": str(PartySummary.RoomType.PRIVATE_3HOUR), "label": "Private 3 hour"},
+        ],
+        str(Location.Code.FOUNTAIN_GATE): [
+            {"value": str(PartySummary.RoomType.SINGLE), "label": "Single"},
+            {"value": str(PartySummary.RoomType.DOUBLE), "label": "Double"},
+            {"value": str(PartySummary.RoomType.PRIVATE), "label": "Private"},
+            {"value": str(PartySummary.RoomType.SMALL_GATHERING), "label": "Small gathering"},
         ],
     }
     context = {"form": form, "summary": summary, **formsets, "adult_menu_options": ADULT_MENU_OPTIONS,
@@ -677,6 +691,13 @@ def _customer_menu_initial(summary):
             PartySummary.RoomType.PRIVATE_3HOUR,
         }
         default_room_type = PartySummary.RoomType.SINGLE
+    elif summary.location.code == Location.Code.FOUNTAIN_GATE:
+        valid_room_types = {
+            PartySummary.RoomType.SINGLE,
+            PartySummary.RoomType.DOUBLE,
+            PartySummary.RoomType.PRIVATE,
+        }
+        default_room_type = PartySummary.RoomType.DOUBLE
     else:
         valid_room_types = {
             PartySummary.RoomType.SINGLE,
@@ -884,15 +905,18 @@ def _save_customer_menu(summary, cleaned):
                 ("1 platter (12pcs)", cleaned["triple_taco"], cleaned.get("triple_taco_note", "")),
                 ("1 bowl", cleaned["triple_pasta"], cleaned.get("triple_pasta_note", "")),
             ))
-        if room_type == PartySummary.RoomType.PRIVATE:
+        is_fountain_gate = summary.location.code == Location.Code.FOUNTAIN_GATE
+        if room_type == PartySummary.RoomType.PRIVATE and not is_fountain_gate:
             adult_items.append((
                 "1 platter (16pcs)", cleaned["private_sandwich"], cleaned.get("private_sandwich_note", ""),
             ))
-        if room_type != PartySummary.RoomType.SINGLE:
+        if room_type != PartySummary.RoomType.SINGLE and not (
+            is_fountain_gate and room_type == PartySummary.RoomType.PRIVATE
+        ):
             adult_items.append(
                 ("1 platter (12pcs)", cleaned["triple_toast"], cleaned.get("triple_toast_note", "")),
             )
-        if room_type in {PartySummary.RoomType.TRIPLE, PartySummary.RoomType.PRIVATE}:
+        if room_type in {PartySummary.RoomType.TRIPLE, PartySummary.RoomType.PRIVATE} and not is_fountain_gate:
             adult_items.append(
                 ("1 platter", cleaned["triple_sushi"], cleaned.get("triple_sushi_note", "")),
             )
@@ -900,7 +924,7 @@ def _save_customer_menu(summary, cleaned):
             PartySummary.RoomType.SINGLE: 1,
             PartySummary.RoomType.DOUBLE: 2,
             PartySummary.RoomType.TRIPLE: 6,
-            PartySummary.RoomType.PRIVATE: 8,
+            PartySummary.RoomType.PRIVATE: 4 if is_fountain_gate else 8,
         }[room_type]
         drink_quantity = "1 jug" if drink_count == 1 else f"{drink_count} jugs"
         adult_items.extend((
@@ -991,6 +1015,7 @@ def customer_menu(request, token):
         "menu_locked": menu_locked,
         "locked_submit_attempt": locked_submit_attempt,
         "is_canberra": summary.location.code == Location.Code.CANBERRA,
+        "is_fountain_gate": summary.location.code == Location.Code.FOUNTAIN_GATE,
     })
     return _no_store(response)
 

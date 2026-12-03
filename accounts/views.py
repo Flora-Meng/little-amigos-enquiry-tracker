@@ -46,17 +46,27 @@ def dashboard(request):
         ),
     )
     recent = visible.order_by("-updated_at")[:8]
-    can_see_party_questions = request.user.role == User.Role.ADMIN or (
-        request.user.location
-        and request.user.location.code == Location.Code.SOUTHLAND
-    )
-    party_questions = (
+    can_see_party_questions = request.user.role == User.Role.ADMIN or bool(request.user.location_id)
+    party_question_query = (
         SouthlandShowcaseInvite.objects.exclude(customer_question="")
         .filter(question_resolved_at__isnull=True)
-        .order_by("-choices_submitted_at", "-created_at")[:10]
-        if can_see_party_questions
-        else SouthlandShowcaseInvite.objects.none()
+        .select_related("location")
+        .order_by("-choices_submitted_at", "-created_at")
     )
+    if request.user.role == User.Role.STAFF:
+        if request.user.location.code == Location.Code.SOUTHLAND:
+            party_question_query = party_question_query.filter(
+                Q(location=request.user.location) | Q(location__isnull=True)
+            )
+        else:
+            party_question_query = party_question_query.filter(location=request.user.location)
+    party_questions = list(party_question_query[:10]) if can_see_party_questions else []
+    for question in party_questions:
+        question.guide_url_name = (
+            "fountaingate_party_guide_invite"
+            if question.location and question.location.code == Location.Code.FOUNTAIN_GATE
+            else "southland_party_guide_invite"
+        )
 
     if request.user.role == User.Role.ADMIN:
         cards = (
@@ -128,6 +138,12 @@ def party_guide_hub(request):
             "url_name": "southland_party_guide",
         },
         {
+            "code": Location.Code.FOUNTAIN_GATE,
+            "name": "Little Amigos Fountain Gate",
+            "description": "Rooms, packages, themes, food and add-ons",
+            "url_name": "fountaingate_party_guide",
+        },
+        {
             "code": Location.Code.CANBERRA,
             "name": "Little Amigos Canberra",
             "description": "Packages, menus, photos and add-ons",
@@ -149,6 +165,12 @@ def enquiry_reply_generator(request):
             "code": Location.Code.SOUTHLAND,
             "name": "Southland",
             "guide_url": "https://little-amigos-workplace.onrender.com/party-guide/southland/",
+            "phone": "0439 046 887",
+        },
+        {
+            "code": Location.Code.FOUNTAIN_GATE,
+            "name": "Fountain Gate",
+            "guide_url": "https://little-amigos-workplace.onrender.com/party-guide/fountaingate/",
             "phone": "0439 046 887",
         },
         {
@@ -320,7 +342,7 @@ def theme_library_location(request, location_code):
             )).lower()
         ]
     themes = []
-    if location.code == Location.Code.SOUTHLAND:
+    if location.code in {Location.Code.SOUTHLAND, Location.Code.FOUNTAIN_GATE}:
         themes = list(SouthlandShowcaseTheme.objects.prefetch_related("photos").all())
         for theme in themes:
             theme.admin_photos = list(theme.photos.all())
@@ -338,7 +360,7 @@ def theme_library_location(request, location_code):
             "category_choices": SouthlandShowcaseTheme.Category.choices,
             "can_manage_showcase": request.user.role == User.Role.ADMIN,
             "theme_library_return": reverse(
-                "theme_library_location", args=(Location.Code.SOUTHLAND,),
+                "theme_library_location", args=(location.code,),
             ),
         },
     )
@@ -482,17 +504,44 @@ def theme_library_photo_remove(request, location_code, summary_id):
     return redirect("theme_library_location", location_code=location.code)
 
 
-def southland_party_guide(request, token=None):
-    """Public Southland party guide with choice submission for personalised links."""
+def southland_party_guide(request, token=None, venue_code=Location.Code.SOUTHLAND):
+    """Public Southland-style party guide for Southland and Fountain Gate."""
+    venues = {
+        Location.Code.SOUTHLAND: {
+            "name": "Southland",
+            "full_name": "Little Amigos Southland",
+            "phone": "0439 046 887",
+            "phone_href": "0439046887",
+            "invite_url_name": "southland_party_guide_invite",
+            "has_triple": True,
+        },
+        Location.Code.FOUNTAIN_GATE: {
+            "name": "Fountain Gate",
+            "full_name": "Little Amigos Fountain Gate",
+            "phone": "0439 046 887",
+            "phone_href": "0439046887",
+            "invite_url_name": "fountaingate_party_guide_invite",
+            "has_triple": False,
+        },
+    }
+    venue = venues.get(venue_code)
+    if not venue:
+        raise Http404
+    location = get_object_or_404(Location, code=venue_code)
     invite = get_object_or_404(SouthlandShowcaseInvite, token=token) if token else None
+    if invite and invite.location_id and invite.location_id != location.id:
+        raise Http404
     if invite and invite.estimated_guest_count:
         count = invite.estimated_guest_count
-        invite.recommended_room = (
-            "Single Room" if count <= 8 else
-            "Double Room" if count <= 15 else
-            "Triple Room" if count <= 25 else
-            "Private Party"
-        )
+        if venue["has_triple"]:
+            invite.recommended_room = (
+                "Single Room" if count <= 8 else "Double Room" if count <= 15 else
+                "Triple Room" if count <= 25 else "Private Party"
+            )
+        else:
+            invite.recommended_room = (
+                "Single Room" if count <= 8 else "Double Room" if count <= 15 else "Private Party"
+            )
     packages = (
         {
             "key": "essential",
@@ -649,6 +698,65 @@ def southland_party_guide(request, token=None):
             ),
         },
     )
+    if not venue["has_triple"]:
+        packages = tuple(package for package in packages if package["key"] != "ultimate")
+        for package in packages:
+            if package["key"] == "essential":
+                package["included"] = (
+                    "1 mixed fryer platter — choose assorted or vegetarian",
+                    "1 seasonal fruit platter",
+                    "2 pizzas — choose the flavours",
+                    "1 jug of soft drinks/juice",
+                    "1 jug of refillable water",
+                )
+            elif package["key"] == "signature":
+                package["included"] = (
+                    "1 mixed fryer platter (50 pcs) — choose assorted or vegetarian",
+                    "1 seasonal fruit platter",
+                    "4 pizzas (10-inch each) — choose the flavours",
+                    "1 Greek salad bowl or Caesar salad bowl",
+                    "1 mini burger platter (10 pcs) — choose the flavour",
+                    "1 smoked salmon toast platter (12 pcs) or mushroom toast (vegetarian)",
+                    "2 jugs of soft drinks/juice",
+                    "1 jug of refillable water",
+                )
+            elif package["key"] == "private":
+                package.update({
+                    "weekday": 2199,
+                    "weekend": 2399,
+                    "kids": 30,
+                    "adults": 40,
+                    "drinks": 4,
+                    "family_range": "20–30 families",
+                    "party_time": "5pm–8pm",
+                    "adult_meal_count": 9,
+                    "perks": (
+                        "Whole venue hire",
+                        "3 hours party time",
+                        "Premium balloon decoration",
+                        "2 backdrops + 2 cutouts + 3.5m balloon arch",
+                        "Table settings — balloons on chairs, plates and cutlery",
+                        "E-invitation",
+                        "Party host — welcome and assist guests upon arrival",
+                        "Organised group activities for children",
+                        "Enhanced game structure (2 games total)",
+                        "2 Polaroid photos",
+                        "20-minute mascot appearance",
+                        "Birthday cake cutting service and wrap up",
+                        "2 exclusive train rides",
+                    ),
+                    "included": (
+                        "1 mixed fryer platter (50 pcs) — choose assorted or vegetarian",
+                        "1 seasonal fruit platter",
+                        "4 pizzas (10-inch each) — choose the flavours",
+                        "1 Greek salad bowl or Caesar salad bowl",
+                        "1 mini burger platter (10 pcs) — choose the flavour",
+                        "1 taco platter (12 pcs) — choose the flavour",
+                        "1 chicken pesto pasta bowl or vegetarian pesto pasta bowl",
+                        "4 jugs of soft drinks/juice",
+                        "1 jug of refillable water",
+                    ),
+                })
     for package in packages:
         package["weekday_label"] = f"${package['weekday']:,}"
         package["weekend_label"] = f"${package['weekend']:,}"
@@ -765,11 +873,13 @@ def southland_party_guide(request, token=None):
         creating_invite = not invite
         if creating_invite:
             invite = SouthlandShowcaseInvite(
+                location=location,
                 customer_name=customer_name,
                 email=customer_email,
                 phone=customer_phone,
             )
         invite.selected_package = package_key
+        invite.location = location
         invite.selected_theme = theme_name
         invite.selected_addons = cleaned_addons
         invite.customer_question = customer_question
@@ -780,6 +890,7 @@ def southland_party_guide(request, token=None):
         else:
             invite.save(update_fields=(
                 "selected_package",
+                "location",
                 "selected_theme",
                 "selected_addons",
                 "customer_question",
@@ -787,7 +898,7 @@ def southland_party_guide(request, token=None):
                 "choices_submitted_at",
             ))
         return redirect(
-            f"{reverse('southland_party_guide_invite', kwargs={'token': invite.token})}"
+            f"{reverse(venue['invite_url_name'], kwargs={'token': invite.token})}"
             "?question_sent=1#ask-flora"
         )
     return render(
@@ -802,6 +913,13 @@ def southland_party_guide(request, token=None):
             "kids_food_photos": kids_food_photos,
             "kids_meal_choices": kids_meal_choices,
             "package_food_photos": package_food_photos,
+            "venue": venue,
+            "recommendation_summary": (
+                "1–8 Single · 9–15 Double · 16–25 Triple · 26+ Private"
+                if venue["has_triple"] else
+                "1–8 Single · 9–15 Double · 16+ Private"
+            ),
+            "show_package_download": venue["has_triple"],
         },
     )
 
@@ -809,16 +927,21 @@ def southland_party_guide(request, token=None):
 @login_required
 @require_POST
 def southland_question_resolve(request, invite_id):
-    can_handle = request.user.role == User.Role.ADMIN or (
-        request.user.location
-        and request.user.location.code == Location.Code.SOUTHLAND
-    )
-    if not can_handle:
-        raise PermissionDenied("Only the Southland team can handle these questions.")
     invite = get_object_or_404(
         SouthlandShowcaseInvite.objects.exclude(customer_question=""),
         pk=invite_id,
     )
+    can_handle = request.user.role == User.Role.ADMIN or (
+        request.user.location_id and (
+            request.user.location_id == invite.location_id
+            or (
+                invite.location_id is None
+                and request.user.location.code == Location.Code.SOUTHLAND
+            )
+        )
+    )
+    if not can_handle:
+        raise PermissionDenied("Only this location's team can handle these questions.")
     invite.question_resolved_at = timezone.now()
     invite.save(update_fields=("question_resolved_at",))
     messages.success(request, f"{invite.customer_name}'s question was marked as handled.")

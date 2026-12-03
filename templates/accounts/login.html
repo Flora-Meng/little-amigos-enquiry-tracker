@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Sign in · Little Amigos Workspace{% endblock %}
 {% block body %}
 <main class="login-shell">
   <section class="login-card" aria-labelledby="login-title">
-    <div class="brand-mark" aria-hidden="true">LA</div>
-    <p class="eyebrow">Little Amigos</p>
-    <h1 id="login-title">Workspace</h1>
+    <div class="login-brand">
+      <img src="{% static 'img/little-amigos-wordmark.png' %}" alt="Little Amigos">
+      <h1 id="login-title">Workspace <span aria-hidden="true">🐼</span></h1>
+    </div>
     <p class="muted">Sign in with your staff account.</p>
 
     {% if form.non_field_errors %}

@@ -126,6 +126,13 @@ def room_choices_for_location(location_code):
             (PartySummary.RoomType.PRIVATE_2HOUR, "Private 2 hour"),
             (PartySummary.RoomType.PRIVATE_3HOUR, "Private 3 hour"),
         )
+    if location_code == Location.Code.FOUNTAIN_GATE:
+        return (
+            (PartySummary.RoomType.SINGLE, PartySummary.RoomType.SINGLE.label),
+            (PartySummary.RoomType.DOUBLE, PartySummary.RoomType.DOUBLE.label),
+            (PartySummary.RoomType.PRIVATE, PartySummary.RoomType.PRIVATE.label),
+            (PartySummary.RoomType.SMALL_GATHERING, PartySummary.RoomType.SMALL_GATHERING.label),
+        )
     return (
         (PartySummary.RoomType.SINGLE, PartySummary.RoomType.SINGLE.label),
         (PartySummary.RoomType.DOUBLE, PartySummary.RoomType.DOUBLE.label),
@@ -431,6 +438,7 @@ class CustomerMenuForm(forms.Form):
         venue_code = kwargs.pop("venue_code", None)
         super().__init__(*args, **kwargs)
         self.is_canberra = venue_code == Location.Code.CANBERRA
+        self.is_fountain_gate = venue_code == Location.Code.FOUNTAIN_GATE
         if self.is_canberra:
             self.fields["room_type"].choices = (
                 (PartySummary.RoomType.SINGLE, "Single room"),
@@ -439,6 +447,12 @@ class CustomerMenuForm(forms.Form):
                 (PartySummary.RoomType.DOUBLE, "Double room"),
                 (PartySummary.RoomType.PRIVATE_2HOUR, "Private 2 hour"),
                 (PartySummary.RoomType.PRIVATE_3HOUR, "Private 3 hour"),
+            )
+        elif self.is_fountain_gate:
+            self.fields["room_type"].choices = (
+                (PartySummary.RoomType.SINGLE, "Essential (single room)"),
+                (PartySummary.RoomType.DOUBLE, "Signature (double room)"),
+                (PartySummary.RoomType.PRIVATE, "Private (whole venue hire)"),
             )
         else:
             self.fields["room_type"].choices = (
@@ -557,6 +571,11 @@ class CustomerMenuForm(forms.Form):
                 "triple_pasta", "private_sandwich", "triple_toast", "triple_sushi",
             ),
         }
+        if self.is_fountain_gate:
+            package_required_choices[PartySummary.RoomType.PRIVATE] = (
+                "triple_fryer", "triple_salad", "triple_burger",
+                "triple_taco", "triple_pasta",
+            )
         if self.is_canberra and room_type in {
             PartySummary.RoomType.SINGLE, PartySummary.RoomType.DOUBLE,
         }:

@@ -13,6 +13,7 @@
         <details class="party-question-details">
           <summary>View customer &amp; enquiry details</summary>
           <dl>
+            <div><dt>Location</dt><dd>{% if invite.location %}{{ invite.location.name }}{% else %}Little Amigos Southland{% endif %}</dd></div>
             <div><dt>Name</dt><dd>{{ invite.customer_name }}</dd></div>
             <div><dt>Email</dt><dd>{{ invite.email|default:"Not provided" }}</dd></div>
             <div><dt>Phone</dt><dd>{{ invite.phone|default:"Not provided" }}</dd></div>
@@ -27,7 +28,7 @@
       <div class="party-question-actions">
         {% if invite.phone %}<a class="button button-quiet" href="sms:{{ invite.phone }}">Text customer</a><a class="button button-quiet" href="tel:{{ invite.phone }}">Call</a>{% endif %}
         {% if invite.email %}<a class="button button-quiet" href="mailto:{{ invite.email }}">Email</a>{% endif %}
-        <a class="button button-quiet" href="{% url 'southland_party_guide_invite' invite.token %}" target="_blank">Open guide</a>
+        <a class="button button-quiet" href="{% url invite.guide_url_name invite.token %}" target="_blank">Open guide</a>
         <form method="post" action="{% url 'southland_question_resolve' invite.pk %}">{% csrf_token %}<button class="button button-primary" type="submit">Mark as handled</button></form>
       </div>
     </article>

@@ -1,8 +1,9 @@
+{% load static %}
 <header class="app-header">
-  <div>
-    <p class="eyebrow">Little Amigos</p>
-    <p class="header-title">Little Amigos Workspace</p>
-  </div>
+  <a class="header-brand" href="{% url 'dashboard' %}" aria-label="Little Amigos Workspace home">
+    <img src="{% static 'img/little-amigos-wordmark.png' %}" alt="Little Amigos">
+    <span class="header-title">Workspace <span aria-hidden="true">🐼</span></span>
+  </a>
   <nav class="main-nav" aria-label="Primary navigation">
     <a href="{% url 'dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
     <a href="{% url 'enquiry_list' %}"{% if request.resolver_match.url_name == 'enquiry_list' %} aria-current="page"{% endif %}>Enquiries</a>

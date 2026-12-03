@@ -9,6 +9,10 @@
   const choiceTheme = document.querySelector('[data-choice-theme]');
   const choiceAddons = document.querySelector('[data-choice-addons]');
   const partyPlan = document.querySelector('[data-party-plan]');
+  const hasTriple = document.body.dataset.hasTriple === 'true';
+  const contactPhone = document.body.dataset.contactPhone || '0439046887';
+  const recommendationSummary = document.body.dataset.recommendationSummary ||
+    '1–8 Single · 9–15 Double · 16–25 Triple · 26+ Private';
 
   const floraQuestion = document.querySelector('[data-flora-question]');
   const floraQuestionSms = document.querySelector('[data-flora-question-sms]');
@@ -16,8 +20,8 @@
     if (!floraQuestionSms) return;
     const question = floraQuestion?.value.trim();
     floraQuestionSms.href = question
-      ? `sms:0439046887?body=${encodeURIComponent(question)}`
-      : 'sms:0439046887';
+      ? `sms:${contactPhone}?body=${encodeURIComponent(question)}`
+      : `sms:${contactPhone}`;
   };
   floraQuestion?.addEventListener('input', updateFloraSms);
   updateFloraSms();
@@ -53,19 +57,25 @@
   const recommender = document.querySelector('[data-room-recommender]');
   const kidsInput = recommender?.querySelector('[data-kids-count]');
   const result = recommender?.querySelector('[data-recommendation-result]');
-  const recommendations = [
-    { max: 8, key: 'essential', room: 'Single room', range: '1–8 children' },
-    { max: 15, key: 'signature', room: 'Double room', range: '9–15 children' },
-    { max: 25, key: 'ultimate', room: 'Triple room', range: '16–25 children' },
-    { max: Infinity, key: 'private', room: 'Private party', range: '26 or more children' },
-  ];
+  const recommendations = hasTriple
+    ? [
+        { max: 8, key: 'essential', room: 'Single room', range: '1–8 children' },
+        { max: 15, key: 'signature', room: 'Double room', range: '9–15 children' },
+        { max: 25, key: 'ultimate', room: 'Triple room', range: '16–25 children' },
+        { max: Infinity, key: 'private', room: 'Private party', range: '26 or more children' },
+      ]
+    : [
+        { max: 8, key: 'essential', room: 'Single room', range: '1–8 children' },
+        { max: 15, key: 'signature', room: 'Double room', range: '9–15 children' },
+        { max: Infinity, key: 'private', room: 'Private party', range: '16 or more children' },
+      ];
 
   kidsInput?.addEventListener('input', () => {
     const count = Number.parseInt(kidsInput.value, 10);
     if (!Number.isFinite(count) || count < 1) {
       result.classList.remove('is-ready');
       result.querySelector('small').textContent = 'Our guide';
-      result.querySelector('strong').textContent = '1–8 Single · 9–15 Double · 16–25 Triple · 26+ Private';
+      result.querySelector('strong').textContent = recommendationSummary;
       result.querySelector('p').textContent = 'Enter a number and we’ll highlight your recommended package below.';
       return;
     }

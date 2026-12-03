@@ -18,7 +18,7 @@
   <section class="workspace-modules party-guide-locations" aria-label="Party Guide locations">
     {% for guide in guides %}
     <a class="module-card module-showcase" href="{% url guide.url_name %}">
-      <span class="module-icon">{% if guide.code == 'southland' %}S{% else %}C{% endif %}</span>
+      <span class="module-icon">{% if guide.code == 'southland' %}S{% elif guide.code == 'fountaingate' %}F{% else %}C{% endif %}</span>
       <span><strong>{{ guide.name }}</strong><small>{{ guide.description }}</small></span>
       <b>→</b>
     </a>
